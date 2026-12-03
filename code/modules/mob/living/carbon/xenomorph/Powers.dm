@@ -265,10 +265,9 @@
 	if(!check_alien_construction(get_turf(target), check_doors = TRUE))
 		return
 
-	new /obj/effect/alien/resin/building_node(get_turf(target), src, resin_construct.type)
+	new /obj/effect/alien/resin/personal_node/building(get_turf(target), src, resin_construct.type)
 
 	SEND_SIGNAL(src, COMSIG_XENO_CREATE_BUILDING_NODE)
-	new /obj/effect/alien/resin/personal_node/building(get_turf(target), src, resin_construct.type)
 
 	return SECRETE_RESIN_NODE
 
@@ -402,11 +401,10 @@
 	// Make sure it's out of the node list!
 	return ..()
 
-/obj/effect/alien/resin/building_node/proc/on_weed_removal()
+/obj/effect/alien/resin/personal_node/building/on_weed_removal()
 	SEND_SIGNAL(planter, COMSIG_XENO_BUILDING_NODE_DESTROYED)
-	qdel(src)
+	..()
 
-/obj/effect/alien/resin/building_node/proc/clear_fill_spots()
 /obj/effect/alien/resin/personal_node/building/proc/clear_fill_spots()
 	QDEL_NULL_LIST(fill_spots)
 	fill_spots = list()

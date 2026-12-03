@@ -797,7 +797,7 @@
 
 /datum/action/xeno_action/activable/expand_weeds
 	var/list/recently_built_turfs
-	var/obj/effect/alien/resin/personal_node/weeding/weeding_nodes
+	var/list/obj/effect/alien/resin/personal_node/weeding/weeding_nodes
 
 /datum/action/xeno_action/activable/expand_weeds/New(Target, override_icon_state)
 	. = ..()
@@ -813,8 +813,14 @@
 	if(!xeno.check_state())
 		return
 
-
 	var/turf/turf_to_get = get_turf(target)
+
+	var/obj/effect/alien/resin/personal_node/weeding/weed_node_on_turf = locate() in turf_to_get
+	if(weed_node_on_turf && weed_node_on_turf.planter == xeno)
+		to_chat(xeno, "We clear the psychic mark from that location.")
+		LAZYREMOVE(weeding_nodes, weed_node_on_turf)
+		qdel(weed_node_on_turf)
+		return
 
 	if(!turf_to_get || turf_to_get.is_weedable < FULLY_WEEDABLE || turf_to_get.density || !SSmapping.same_z_map(turf_to_get.z, xeno.z))
 		to_chat(xeno, SPAN_XENOWARNING("We can't do that here."))
@@ -880,7 +886,6 @@
 				node = weeds_to_locate.parent
 				break
 
-
 	if(!node)
 		to_chat(xeno, SPAN_XENOWARNING("We can only plant weeds if there is a nearby node."))
 		return
@@ -906,6 +911,11 @@
 /datum/action/xeno_action/activable/expand_weeds/apply_cooldown_override(cooldown_duration)
 	. = ..()
 
+/datum/action/xeno_action/activable/expand_weeds/on_cooldown_end()
+	. = ..()
+	if(!length(weeding_nodes))
+		return
+	use_ability(get_turf(weeding_nodes[1]))
 
 /datum/action/xeno_action/activable/expand_weeds/proc/reset_turf_cooldown(turf/T)
 	recently_built_turfs -= T

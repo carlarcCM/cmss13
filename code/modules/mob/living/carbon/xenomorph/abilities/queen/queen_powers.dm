@@ -797,6 +797,7 @@
 
 /datum/action/xeno_action/activable/expand_weeds
 	var/list/recently_built_turfs
+	var/obj/effect/alien/resin/personal_node/weeding/weeding_nodes
 
 /datum/action/xeno_action/activable/expand_weeds/New(Target, override_icon_state)
 	. = ..()
@@ -812,8 +813,6 @@
 	if(!xeno.check_state())
 		return
 
-	if(!action_cooldown_check())
-		return
 
 	var/turf/turf_to_get = get_turf(target)
 
@@ -827,6 +826,11 @@
 			to_chat(xeno, SPAN_XENOWARNING("This area is unsuited to host the hive."))
 			return
 		to_chat(xeno, SPAN_XENOWARNING("It's too early to spread the hive this far."))
+		return
+
+	if(!action_cooldown_check())
+		var/obj/effect/alien/resin/personal_node/weeding/new_weed_node = new (turf_to_get)
+		LAZYADD(weeding_nodes, new_weed_node)
 		return
 
 	var/obj/effect/alien/weeds/located_weeds = locate() in turf_to_get
@@ -896,6 +900,11 @@
 	apply_cooldown()
 	return ..()
 
+/datum/action/xeno_action/activable/expand_weeds/apply_cooldown(cooldown_modifier)
+	. = ..()
+
+/datum/action/xeno_action/activable/expand_weeds/apply_cooldown_override(cooldown_duration)
+	. = ..()
 
 
 /datum/action/xeno_action/activable/expand_weeds/proc/reset_turf_cooldown(turf/T)

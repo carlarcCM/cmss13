@@ -829,7 +829,7 @@
 	ovipositor = TRUE
 
 	// Change the existing nodes to be YELLOW.
-	for(var/obj/effect/alien/resin/building_node/build_node in current_building_nodes)
+	for(var/obj/effect/alien/resin/personal_node/building/build_node in current_building_nodes)
 		build_node.ovi_node = TRUE
 		build_node.create_node_image(src)
 
@@ -955,7 +955,7 @@
 			minimap_action.action_activate()
 
 	// Adapt the nodes to be normal building nodes.
-	for(var/obj/effect/alien/resin/building_node/build_node in current_building_nodes)
+	for(var/obj/effect/alien/resin/personal_node/building/build_node in current_building_nodes)
 		build_node.ovi_node = FALSE
 		build_node.create_node_image(src)
 

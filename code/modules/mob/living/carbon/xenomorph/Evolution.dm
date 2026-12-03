@@ -511,7 +511,7 @@ GLOBAL_LIST_EMPTY(deevolved_ckeys)
 		// Were there any nodes to begin with?
 		if(new_xeno.current_building_nodes)
 			// Transfer each node's 'planter' to the new xenomorph, and recreate the client holder image for the new mob.
-			for(var/obj/effect/alien/resin/building_node/node in new_xeno.current_building_nodes)
+			for(var/obj/effect/alien/resin/personal_node/building/node in new_xeno.current_building_nodes)
 				// If the new xeno can't build the old construction type or a variant thereof, delete node.
 				if(!node.check_construction_type(new_xeno))
 					qdel(node)

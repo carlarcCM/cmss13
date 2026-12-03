@@ -327,7 +327,7 @@
 	var/list/current_design = list()
 
 	/// All building nodes this creature holds, for deletion on death or transfer on d/evolution.
-	var/list/obj/effect/alien/resin/building_node/current_building_nodes
+	var/list/obj/effect/alien/resin/personal_node/building/current_building_nodes
 
 	var/max_design_nodes = 0
 	var/selected_design_mark

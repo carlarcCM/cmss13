@@ -3,7 +3,7 @@
 	if(!selected_resin && !node_fill_override)
 		return SECRETE_RESIN_FAIL_NODEBREAK
 
-	var/obj/effect/alien/resin/building_node/node_in_turf = locate() in get_turf(target)
+	var/obj/effect/alien/resin/personal_node/building/node_in_turf = locate() in get_turf(target)
 	var/mob/living/carbon/xenomorph/queen/queen_source = src
 	// Ovi queens need special handling for this, as their remote build would mean they have no way of dispeling marks, and their node queue handles building on marks anyways
 	if(node_in_turf && isqueen(src) && queen_source.ovipositor && isnull(node_fill_override))
@@ -201,7 +201,7 @@
 	if(succeeded)
 		for(var/obj/effect/alien/resin/design/node in current_turf)
 			qdel(node)
-		for(var/obj/effect/alien/resin/building_node/node2 in current_turf)
+		for(var/obj/effect/alien/resin/personal_node/building/node2 in current_turf)
 			qdel(node2)
 	if(resin_construct.max_per_xeno != RESIN_CONSTRUCTION_NO_MAX)
 		LAZYADD(built_structures[resin_construct.build_path], new_resin)
@@ -225,7 +225,7 @@
 					msg_admin_niche("[key_name_admin(src)] has built a closed resin structure, [new_resin.name], enclosing a revivable human, [key_name_admin(enclosed_human)], at [ADMIN_VERBOSEJMP(new_resin)]")
 
 	// Enable the xeno's other nodes now
-	for(var/obj/effect/alien/resin/building_node/node_to_enable in current_building_nodes)
+	for(var/obj/effect/alien/resin/personal_node/building/node_to_enable in current_building_nodes)
 		node_to_enable.set_temp_disable(FALSE)
 
 	SEND_SIGNAL(src, COMSIG_XENO_FINISH_BUILDING)
@@ -235,7 +235,7 @@
 /mob/living/carbon/xenomorph/proc/handle_building_node(atom/target, datum/resin_construction/resin_construct)
 
 	// Multiple xenos can place marks down in one location
-	for(var/obj/effect/alien/resin/building_node/found_node in get_turf(target))
+	for(var/obj/effect/alien/resin/personal_node/building/found_node in get_turf(target))
 		if(found_node && found_node.planter == src)
 			to_chat(src, SPAN_WARNING("We clear the psychic mark from that location."))
 			LAZYREMOVE(src.current_building_nodes, found_node)
@@ -268,43 +268,120 @@
 	new /obj/effect/alien/resin/building_node(get_turf(target), src, resin_construct.type)
 
 	SEND_SIGNAL(src, COMSIG_XENO_CREATE_BUILDING_NODE)
+	new /obj/effect/alien/resin/personal_node/building(get_turf(target), src, resin_construct.type)
 
 	return SECRETE_RESIN_NODE
 
-/obj/effect/alien/resin/building_node
-	name = "building node"
+/obj/effect/alien/resin/personal_node
+	name = "personal node"
 	icon_state = "nest"
 	// The player sees the client image holder, not the 'real' node.
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	invisibility = 101
 	/// Xeno that planted the node.
 	var/mob/living/carbon/xenomorph/planter
-	/// Type of resin to build.
-	var/datum/resin_construction/resin_type
-	/// List of invisible effects that will cause the planter to start filling it up when standing on.
-	var/list/obj/effect/fill_spot/fill_spots
 	/// We use a special effect to only show the mark to the xeno that made it.
 	var/obj/effect/client_image_holder/resin_building_node/node_image
-	/// If the node is an ovipositor node that queues up the next one.
-	var/ovi_node = FALSE
 	/// If node is temporarily disabled due to an unsupported turf. Removes and readds fill spots via the set proc.
 	var/temp_disable = FALSE
 
-/obj/effect/alien/resin/building_node/Initialize(mapload, planter, datum/resin_construction/resin_type)
+/obj/effect/alien/resin/personal_node/Initialize(mapload, planter, datum/resin_construction/resin_type)
 	. = ..()
 	var/area/area = get_area(src)
 	if(area)
 		if(area.linked_lz)
 			AddComponent(/datum/component/resin_cleanup)
-		setup_fill_spots()
 	src.planter = planter
-	src.resin_type = resin_type
 
 	var/mob/living/carbon/xenomorph/planter_xeno = planter
 	if(!planter_xeno)
 		qdel(src)
 		return
 
+	// Create the client mark image
+	create_node_image(planter)
+	// Recreate client images when client comes back
+	RegisterSignal(planter_xeno, COMSIG_MOB_LOGGED_IN, PROC_REF(create_node_image))
+
+	// Break node on weed loss
+	RegisterSignal(src, COMSIG_TURF_WEED_DESTROYED, PROC_REF(on_weed_removal))
+
+// Delete and create a new node image.
+/obj/effect/alien/resin/personal_node/proc/create_node_image(mob/planter_xeno)
+	if(node_image)
+		qdel(node_image)
+
+/obj/effect/alien/resin/personal_node/Destroy()
+	QDEL_NULL(node_image)
+	planter = null
+	UnregisterSignal(src, COMSIG_TURF_WEED_DESTROYED)
+	// Make sure it's out of the node list!
+	return ..()
+
+/obj/effect/alien/resin/personal_node/proc/on_weed_removal()
+	qdel(src)
+
+/// Temporarily disabled due to an unsupported turf return.
+/// Enabled when another node is succesfully built next to it.
+/obj/effect/alien/resin/personal_node/proc/set_temp_disable(set_to = TRUE)
+	temp_disable = set_to
+	if(temp_disable)
+		node_image.alpha = 127
+	else
+		node_image.alpha = 255
+
+/obj/effect/client_image_holder/resin_building_node
+	desc = "A psychic node to mark future building spots."
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	/// Resin construction type, used to source the icon and state.
+	var/datum/resin_construction/resin_icon_source
+	/// If this node was made by a queen on ovipositor. Colors it yellow and indicates it was placed in a queue earlier.
+	var/ovi_node = FALSE
+	/// The node this effect is displaying.
+	var/obj/effect/alien/resin/personal_node/building/parent_node
+
+/obj/effect/client_image_holder/resin_building_node/Initialize(mapload, list/mobs_which_see_us, datum/resin_construction/resin_type, obj/effect/alien/resin/personal_node/building/parent_node, ovi_node = FALSE)
+	resin_icon_source = resin_type
+	if(!resin_icon_source)
+		return INITIALIZE_HINT_QDEL
+	src.ovi_node = ovi_node
+	src.parent_node = parent_node
+	return ..()
+
+/obj/effect/client_image_holder/resin_building_node/Destroy(force)
+	resin_icon_source = null
+	parent_node = null
+	return ..()
+
+/obj/effect/client_image_holder/resin_building_node/generate_image()
+	var/image/created = image(parent_node.icon, src, resin_icon_source.buildnode_icon, image_layer, src.dir, image_pixel_x, image_pixel_y)
+	if(ovi_node)
+		created.color = COLOR_YELLOW
+	else
+		created.color = parent_node.planter.hive.color
+
+	if(parent_node.temp_disable)
+		parent_node.alpha = 127
+	else
+		parent_node.alpha = 255
+
+	return created
+
+/obj/effect/alien/resin/personal_node/building
+	name = "building node"
+	/// Type of resin to build.
+	var/datum/resin_construction/resin_type
+	/// List of invisible effects that will cause the planter to start filling it up when standing on.
+	var/list/obj/effect/fill_spot/fill_spots
+	/// If the node is an ovipositor node that queues up the next one.
+	var/ovi_node = FALSE
+
+/obj/effect/alien/resin/personal_node/building/Initialize(mapload, planter, datum/resin_construction/resin_type)
+	. = ..()
+	setup_fill_spots()
+	src.resin_type = resin_type
+
+	var/mob/living/carbon/xenomorph/planter_xeno = planter
 	LAZYADD(planter_xeno.current_building_nodes, src)
 
 	if(isqueen(planter))
@@ -312,27 +389,16 @@
 		if(planter_queen.ovipositor)
 			ovi_node = TRUE
 
-	create_node_image(planter)
-	// Create the client mark image
-	RegisterSignal(src, COMSIG_TURF_WEED_DESTROYED, PROC_REF(on_weed_removal))
-
-	// Recreate client images when client comes back
-	RegisterSignal(planter_xeno, COMSIG_MOB_LOGGED_IN, PROC_REF(create_node_image))
-
 // Delete and create a new node image.
-/obj/effect/alien/resin/building_node/proc/create_node_image(mob/planter_xeno)
-	if(node_image)
-		qdel(node_image)
+/obj/effect/alien/resin/personal_node/building/create_node_image(mob/planter_xeno)
+	..()
 	node_image = new /obj/effect/client_image_holder/resin_building_node(get_turf(src), list(planter_xeno), resin_type, src, ovi_node)
 
-/obj/effect/alien/resin/building_node/Destroy()
+/obj/effect/alien/resin/personal_node/building/Destroy()
 	QDEL_NULL_LIST(fill_spots)
-	QDEL_NULL(node_image)
 	var/mob/living/carbon/xenomorph/planter_xeno = planter
 	if(planter_xeno)
 		LAZYREMOVE(planter_xeno.current_building_nodes, src)
-	planter = null
-	UnregisterSignal(src, COMSIG_TURF_WEED_DESTROYED)
 	// Make sure it's out of the node list!
 	return ..()
 
@@ -341,10 +407,11 @@
 	qdel(src)
 
 /obj/effect/alien/resin/building_node/proc/clear_fill_spots()
+/obj/effect/alien/resin/personal_node/building/proc/clear_fill_spots()
 	QDEL_NULL_LIST(fill_spots)
 	fill_spots = list()
 
-/obj/effect/alien/resin/building_node/proc/setup_fill_spots()
+/obj/effect/alien/resin/personal_node/building/proc/setup_fill_spots()
 	clear_fill_spots()
 	for(var/turf/T in range(1,loc))
 		var/obj/effect/fill_spot/new_fill_spot = new(T)
@@ -357,8 +424,7 @@
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	invisibility = 101
 	unacidable = TRUE //You never know
-	var/obj/effect/alien/resin/building_node/linked_node
-
+	var/obj/effect/alien/resin/personal_node/building/linked_node
 
 /obj/effect/fill_spot/Destroy()
 	if(linked_node)
@@ -399,7 +465,7 @@
 			//INVOKE_ASYNC(extra_spot, TYPE_PROC_REF(/obj/effect/fill_spot, try_fill_node), wanderer)
 			extra_spot.try_fill_node(wanderer)
 
-/obj/effect/alien/resin/building_node/proc/try_fill(mob/living/carbon/xenomorph/filler, build_cost = TRUE)
+/obj/effect/alien/resin/personal_node/building/proc/try_fill(mob/living/carbon/xenomorph/filler, build_cost = TRUE)
 	var/turf/nodeturf = get_turf(src)
 	if(isnull(nodeturf))
 		qdel(src)
@@ -425,7 +491,7 @@
 
 /// This proc at first tries to find an exact match for the node's resin construction datum.
 /// If it fails, it instead attempts to find a variant (thick|queen) that works as a substitute.
-/obj/effect/alien/resin/building_node/proc/check_construction_type(mob/living/carbon/xenomorph/filler)
+/obj/effect/alien/resin/personal_node/building/proc/check_construction_type(mob/living/carbon/xenomorph/filler)
 	for(var/xeno_build_type in filler.resin_build_order)
 		// We prefer an exact match if possible.
 		if(xeno_build_type == resin_type.type)
@@ -438,44 +504,36 @@
 
 /// Temporarily disabled due to an unsupported turf return.
 /// Enabled when another node is succesfully built next to it.
-/obj/effect/alien/resin/building_node/proc/set_temp_disable(set_to = TRUE)
-	temp_disable = set_to
+/obj/effect/alien/resin/personal_node/building/set_temp_disable(set_to = TRUE)
+	..()
 	if(temp_disable)
 		clear_fill_spots()
-		node_image.alpha = 127
 	else
 		setup_fill_spots()
-		node_image.alpha = 255
 
-/obj/effect/client_image_holder/resin_building_node
-	desc = "A psychic node to mark future building spots."
+/obj/effect/alien/resin/personal_node/weeding
+	name = "weeding node"
+
+/obj/effect/alien/resin/personal_node/weeding/create_node_image(mob/planter_xeno)
+	. = ..()
+	node_image = new /obj/effect/client_image_holder/resin_weeding_node(get_turf(src), list(planter_xeno), src)
+
+/obj/effect/client_image_holder/resin_weeding_node
+	desc = "A psychic node to mark future weeding spots."
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	/// Resin construction type, used to source the icon and state.
-	var/datum/resin_construction/resin_icon_source
-	/// If this node was made by a queen on ovipositor. Colors it yellow and indicates it was placed in a queue earlier.
-	var/ovi_node = FALSE
 	/// The node this effect is displaying.
-	var/obj/effect/alien/resin/building_node/parent_node
+	var/obj/effect/alien/resin/personal_node/weeding/parent_node
 
-/obj/effect/client_image_holder/resin_building_node/Initialize(mapload, list/mobs_which_see_us, datum/resin_construction/resin_type, obj/effect/alien/resin/building_node/parent_node, ovi_node = FALSE)
-	resin_icon_source = resin_type
-	if(!resin_icon_source)
-		return INITIALIZE_HINT_QDEL
-	src.ovi_node = ovi_node
+/obj/effect/client_image_holder/resin_weeding_node/Initialize(mapload, list/mobs_which_see_us, parent_node)
 	src.parent_node = parent_node
 	return ..()
 
-/obj/effect/client_image_holder/resin_building_node/Destroy(force)
-	resin_icon_source = null
+/obj/effect/client_image_holder/resin_weeding_node/Destroy(force)
 	parent_node = null
 	return ..()
 
-/obj/effect/client_image_holder/resin_building_node/generate_image()
-	var/image/created = image(parent_node.icon, src, resin_icon_source.buildnode_icon, image_layer, src.dir, image_pixel_x, image_pixel_y)
-	if(ovi_node)
-		created.color = COLOR_YELLOW
-	else
-		created.color = parent_node.planter.hive.color
+/obj/effect/client_image_holder/resin_weeding_node/generate_image()
+	var/image/created = image(parent_node.icon, src, "weeds_node", image_layer, src.dir, image_pixel_x, image_pixel_y)
 
 	if(parent_node.temp_disable)
 		parent_node.alpha = 127

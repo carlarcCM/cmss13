@@ -137,7 +137,7 @@ XENO_ABILITY_STATS(screech, datum/action/xeno_action/onclick/screech)
 	if(!length(queen_owner.current_building_nodes))
 		return
 
-	var/obj/effect/alien/resin/building_node/queued_node = queen_owner.current_building_nodes[1]
+	var/obj/effect/alien/resin/personal_node/building/queued_node = queen_owner.current_building_nodes[1]
 	if(!queued_node)
 		return
 
@@ -145,7 +145,7 @@ XENO_ABILITY_STATS(screech, datum/action/xeno_action/onclick/screech)
 	// Build turfs (walls) before objects (doors, and others)
 	// This is because 1. Walls are the most important resin construction, 2. Walls are necessary for doors
 	if((queued_node.resin_type in typesof(/datum/resin_construction/resin_obj)))
-		for(var/obj/effect/alien/resin/building_node/other_node in queen_owner.current_building_nodes)
+		for(var/obj/effect/alien/resin/personal_node/building/other_node in queen_owner.current_building_nodes)
 			if(other_node.resin_type in typesof(/datum/resin_construction/resin_turf))
 				queued_node = other_node
 

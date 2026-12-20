@@ -25,10 +25,32 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 		return
 
 	if(HAS_TRAIT(xenomorph, TRAIT_ABILITY_BURROWED))
-		xenomorph.tunnel(get_turf(A))
+		return
 	else
 		xenomorph.burrow()
 	return ..()
+
+/datum/action/xeno_action/onclick/tremor
+	ability_stats_type = /datum/xeno_ability_stats/tremor
+	var/impact_radius = 3
+	var/knockdown_duration = 1
+	var/slow_duration = 1
+	ability_description = "Shake the ground to disrupt the footing of nearby enemies."
+	name = "Tremor (100)"
+	action_icon_state = "stomp"
+	macro_path = /datum/action/xeno_action/verb/verb_tremor
+	action_type = XENO_ACTION_CLICK
+	ability_primacy = XENO_PRIMARY_ACTION_4
+	xeno_cooldown = 30 SECONDS
+	plasma_cost = 100
+	cooldown_message = "Our legs are no longer tired. We can shake the ground again."
+
+XENO_ABILITY_STATS(tremor, datum/action/xeno_action/onclick/tremor)
+	return list(
+		XENO_STAT_TILES(impact_radius, "Radius"),
+		XENO_STAT_CONTROL_LEGACY(knockdown_duration, "Knockdown"),
+		XENO_STAT_VALUE("Slow", XENO_ABILITY_VALUE(ability, slow_duration) * /datum/controller/subsystem/human::wait * 0.1, "crowd_control", "s."),
+	)
 
 /datum/action/xeno_action/onclick/tremor
 	ability_stats_type = /datum/xeno_ability_stats/tremor

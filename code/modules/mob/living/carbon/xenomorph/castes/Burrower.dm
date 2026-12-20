@@ -159,14 +159,13 @@
 	QDEL_NULL(observed_atom)
 	invisibility = 101
 	alpha = 100
-	anchored = TRUE
 
 	var/mob/living/carbon/human/hauled = hauled_mob?.resolve()
 
 	if(hauled)
 		hauled.forceMove(src)
 
-	add_traits(list(TRAIT_ABILITY_BURROWED, TRAIT_UNDENSE, TRAIT_IMMOBILIZED), TRAIT_SOURCE_ABILITY("Burrow"))
+	add_traits(list(TRAIT_ABILITY_BURROWED, TRAIT_UNDENSE), TRAIT_SOURCE_ABILITY("Burrow"))
 	playsound(src.loc, 'sound/effects/burrowing_b.ogg', 25)
 	update_icons()
 	addtimer(CALLBACK(src, PROC_REF(do_burrow_cooldown)), (caste ? caste.burrow_cooldown : 5 SECONDS))
@@ -190,7 +189,6 @@
 	remove_traits(list(TRAIT_ABILITY_BURROWED, TRAIT_UNDENSE, TRAIT_IMMOBILIZED), TRAIT_SOURCE_ABILITY("Burrow"))
 	invisibility = FALSE
 	alpha = initial(alpha)
-	anchored = FALSE
 
 	var/mob/living/carbon/human/hauled = hauled_mob?.resolve()
 	if(hauled)
@@ -211,7 +209,6 @@
 	for(var/X in actions)
 		var/datum/action/act = X
 		act.update_button_icon()
-
 
 /mob/living/carbon/xenomorph/proc/tunnel(turf/target)
 	if(!check_state())

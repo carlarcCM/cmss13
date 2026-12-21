@@ -6,13 +6,13 @@
 
 /datum/action/xeno_action/activable/burrow
 	ability_stats_type = /datum/xeno_ability_stats/burrow
-	ability_description = "Burrow underground to move unseen, or resurface to attack."
+	ability_description = "Burrow underground to move unseen, or resurface to strike and trample opponents on you."
 	name = "Burrow"
 	action_icon_state = "agility_on"
 	macro_path = /datum/action/xeno_action/verb/verb_burrow
 	action_type = XENO_ACTION_CLICK
 	ability_primacy = XENO_PRIMARY_ACTION_3
-	xeno_cooldown = BURROWING_TIME + 2.5 SECONDS // 2.5 window of vulnerability
+	xeno_cooldown = 2.5 SECONDS // window of vulnerability
 
 	// Stats
 	/// How long burrowing lasts.
@@ -55,8 +55,7 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 		return
 
 	burrow()
-	start_duration_display(burrow_duration)
-	apply_cooldown()
+	//start_duration_display(burrow_duration)
 	return ..()
 
 /datum/action/xeno_action/activable/burrow/proc/burrow()
@@ -162,6 +161,7 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 		if(!do_after(xenomorph, 1.5 SECONDS, INTERRUPT_MOVED))
 			deltimer(timerid)
 			REMOVE_TRAIT(xenomorph, "TRAIT_MANUALLY_UNBURROWING", REF(xenomorph))
+			apply_cooldown_override(xeno_cooldown * 0.1)
 			// Keep in the unburrowed state
 			if(!delayed_unburrow)
 				return
@@ -169,6 +169,9 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 				// Otherwise, proc passes
 				currently_unburrowing = FALSE
 				delayed_unburrow = FALSE
+
+	currently_unburrowing = FALSE
+	delayed_unburrow = FALSE
 
 	to_chat(xenomorph, SPAN_NOTICE("We resurface."))
 	xenomorph.remove_traits(list(TRAIT_ABILITY_BURROWED, TRAIT_UNDENSE, TRAIT_IMMOBILIZED), TRAIT_SOURCE_ABILITY("Burrow"))
@@ -192,6 +195,7 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 			to_chat(xenomorph, SPAN_XENODANGER("You trample [mob] as you dig out of [get_turf(xenomorph)]!"))
 
 	xenomorph.update_icons()
+	apply_cooldown()
 
 /datum/action/xeno_action/onclick/rupture
 	ability_stats_type = /datum/xeno_ability_stats/rupture

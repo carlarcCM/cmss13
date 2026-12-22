@@ -280,7 +280,7 @@
 		), PROC_REF(turn_on))
 		wearer = user
 		RegisterSignal(user, COMSIG_MOB_STAT_SET_ALIVE, PROC_REF(update_minimap_icon))
-		RegisterSignal(user, COMSIG_MOB_LOGGED_IN, PROC_REF(add_hud_tracker))
+		RegisterSignal(user, list(COMSIG_MOB_LOGGED_IN, COMSIG_SET_SQUAD), PROC_REF(add_hud_tracker))
 		RegisterSignal(user, COMSIG_MOB_DEATH, PROC_REF(update_minimap_icon))
 		RegisterSignal(user, COMSIG_HUMAN_SET_UNDEFIBBABLE, PROC_REF(update_minimap_icon))
 		RegisterSignal(user, COMSIG_HUMAN_SQUAD_CHANGED, PROC_REF(update_minimap_icon))
@@ -308,6 +308,7 @@
 		COMSIG_LIVING_REJUVENATED,
 		COMSIG_HUMAN_REVIVED,
 		COMSIG_MOB_LOGGED_IN,
+		COMSIG_SET_SQUAD,
 		COMSIG_MOB_DEATH,
 		COMSIG_HUMAN_SET_UNDEFIBBABLE,
 		COMSIG_MOB_STAT_SET_ALIVE,
@@ -735,6 +736,10 @@
 	initial_keys = list(/obj/item/device/encryptionkey/mcom, /obj/item/device/encryptionkey/mmpo)
 	additional_hud_types = list(MOB_HUD_FACTION_WY, MOB_HUD_FACTION_CMB)
 
+/obj/item/device/radio/headset/almayer/mcom/spare/bug_hunt
+	frequency = SOF_FREQ
+	initial_keys = list(/obj/item/device/encryptionkey/mcom, /obj/item/device/encryptionkey/mmpo, /obj/item/device/encryptionkey/soc/bug_hunt)
+
 /obj/item/device/radio/headset/almayer/mcom/cdrcom/xo
 	locate_setting = TRACKER_CO
 
@@ -1073,10 +1078,14 @@
 //*************************************
 //-----SELF SETTING MARINE HEADSET-----
 //*************************************/
-//For events. Currently used for WO only. After equipping it, self_set() will adapt headset to marine.
+// self_set() adapts the headset to the marines squad and role.
 
-/obj/item/device/radio/headset/almayer/marine/self_setting/proc/self_set()
-	var/mob/living/carbon/human/H = loc
+/obj/item/device/radio/headset/almayer/marine/self_setting/post_vendor_spawn_hook(mob/living/carbon/human/user)
+	..()
+	if(istype(SSticker.mode, /datum/game_mode/colonialmarines/forward_base))
+		self_set(user)
+
+/obj/item/device/radio/headset/almayer/marine/self_setting/proc/self_set(mob/living/carbon/human/H = loc)
 	if(istype(H, /mob/living/carbon/human))
 		if(H.assigned_squad)
 			switch(H.assigned_squad.name)
@@ -1114,6 +1123,20 @@
 					name = "marine leader " + name
 					keys += new /obj/item/device/encryptionkey/squadlead(src)
 					volume = RADIO_VOLUME_CRITICAL
+					inbuilt_tracking_options = list(
+						"Squad Leader" = TRACKER_SL,
+						"Fireteam Leader" = TRACKER_FTL,
+						"Landing Zone" = TRACKER_LZ,
+						"Commanding Officer" = TRACKER_CO,
+						"Executive Officer" = TRACKER_XO,
+						"Alpha SL" = TRACKER_ASL,
+						"Bravo SL" = TRACKER_BSL,
+						"Charlie SL" = TRACKER_CSL,
+						"Delta SL" = TRACKER_DSL,
+						"Echo SL" = TRACKER_ESL,
+						"Foxtrot SL" = TRACKER_FSL,
+						"Intel SL" = TRACKER_ISL
+					)
 				if(JOB_SQUAD_MEDIC)
 					name = "marine hospital corpsman " + name
 					keys += new /obj/item/device/encryptionkey/med(src)
@@ -1202,6 +1225,27 @@
 	initial_keys = list(/obj/item/device/encryptionkey/almayer, /obj/item/device/encryptionkey/mcom)
 	ignore_z = TRUE
 	has_hud = TRUE
+
+/obj/item/device/radio/headset/distress/forecon/bug_hunt
+	desc = "A headset tuned to the SOF channel. Use ; to transmit."
+	icon_state = "soc_headset"
+	frequency = SOF_FREQ
+	initial_keys = list(/obj/item/device/encryptionkey/soc/bug_hunt)
+	ignore_z = FALSE
+	minimap_type = /datum/action/minimap/marine
+	inbuilt_tracking_options = list(
+		"Section Leader" = TRACKER_FTL,
+		"PSG" = TRACKER_SL,
+		"Ops Officer" = TRACKER_XO,
+		"PlatCo" = TRACKER_CO,
+	)
+
+/obj/item/device/radio/headset/distress/forecon/bug_hunt/command
+	desc = "A headset tuned to the SOF and marine command channels. Use ; for SOF and :v for command."
+	initial_keys = list(/obj/item/device/encryptionkey/soc/bug_hunt, /obj/item/device/encryptionkey/command)
+
+/obj/item/device/radio/headset/distress/forecon/bug_hunt/command/live
+	minimap_type = /datum/action/minimap/marine/live
 
 //WY Headsets
 

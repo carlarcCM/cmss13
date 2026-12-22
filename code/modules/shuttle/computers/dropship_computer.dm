@@ -18,6 +18,7 @@
 
 	// Allows admins to var edit the time lock away.
 	var/skip_time_lock = FALSE
+	var/time_lock = SHUTTLE_TIME_LOCK // Used for Forward Base
 
 	// Landing zones which can be used
 	var/compatible_landing_zones = list()
@@ -40,6 +41,10 @@
 	req_one_access = list(ACCESS_UPP_FLIGHT)
 	faction = FACTION_UPP
 
+/obj/structure/machinery/computer/shuttle/dropship/flight/small
+	icon = 'icons/obj/structures/machinery/computer.dmi'
+	icon_state = "cameras_old"
+
 /obj/structure/machinery/computer/shuttle/dropship/flight/omaha
 	icon = 'icons/obj/structures/machinery/omaha/controls.dmi'
 	density = TRUE
@@ -57,6 +62,12 @@
 /obj/structure/machinery/computer/shuttle/dropship/flight/Destroy()
 	. = ..()
 	compatible_landing_zones = null
+
+/obj/structure/machinery/computer/shuttle/dropship/flight/allowed(mob/user)
+	if(istype(SSticker.mode, /datum/game_mode/bug_hunt))
+		var/datum/game_mode/bug_hunt/mode = SSticker.mode
+		return mode.can_use_dropship(user)
+	return ..()
 
 /obj/structure/machinery/computer/shuttle/dropship/flight/proc/get_landing_zones()
 	. = list()
@@ -123,12 +134,14 @@
 
 /obj/structure/machinery/computer/shuttle/dropship/flight/ui_status(mob/user, datum/ui_state/state)
 	. = ..()
+	if(istype(SSticker.mode, /datum/game_mode/bug_hunt) && !allowed(user))
+		return UI_CLOSE
 	if(inoperable())
 		return UI_CLOSE
 	if(disabled)
 		return UI_UPDATE
-	if(!skip_time_lock && world.time < SSticker.mode.round_time_lobby + SHUTTLE_TIME_LOCK)
-		to_chat(user, SPAN_WARNING("The shuttle is still undergoing pre-flight fueling and cannot depart yet. Please wait another [floor((SSticker.mode.round_time_lobby + SHUTTLE_TIME_LOCK-world.time)/600)] minutes before trying again."))
+	if(!skip_time_lock && world.time < SSticker.mode.round_time_lobby + time_lock)
+		to_chat(user, SPAN_WARNING("The shuttle is still undergoing pre-flight fueling and cannot depart yet. Please wait another [floor((SSticker.mode.round_time_lobby + time_lock-world.time)/600)] minutes before trying again."))
 		return UI_CLOSE
 	if(dropship_control_lost)
 		var/remaining_time = timeleft(door_control_cooldown) / 10
@@ -295,6 +308,9 @@
 
 
 /obj/structure/machinery/computer/shuttle/dropship/flight/attack_alien(mob/living/carbon/xenomorph/xeno)
+	if(disabled || istype(SSticker.mode, /datum/game_mode/colonialmarines/forward_base))
+		return XENO_NONCOMBAT_ACTION
+
 	if(MODE_HAS_FLAG(MODE_SURVIVE))
 		to_chat(xeno, SPAN_NOTICE("Lights flash from the terminal but we can't comprehend their meaning."))
 		playsound(loc, 'sound/machines/terminal_error.ogg', KEYBOARD_SOUND_VOLUME, TRUE)
@@ -542,6 +558,9 @@
 		if("move")
 			if(!shuttle)
 				return FALSE
+			if(istype(SSticker.mode, /datum/game_mode/colonialmarines/forward_base) && !shuttle.canMove())
+				to_chat(user, SPAN_WARNING("The flight console has shorted out. The dropship cannot take off."))
+				return TRUE
 			if(shuttle.mode != SHUTTLE_IDLE && (shuttle.mode != SHUTTLE_CALL && !shuttle.destination))
 				to_chat(user, SPAN_WARNING("You can't move to a new destination right now."))
 				return TRUE

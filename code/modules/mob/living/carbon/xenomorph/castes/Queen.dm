@@ -381,6 +381,7 @@
 	var/screech_sound_effect_list = list('sound/voice/alien_queen_screech.ogg') //the noise the Queen makes when she screeches. Done this way for VV purposes.
 	var/queen_ovipositor_icon
 	var/queen_standing_icon
+	var/datum/component/tacmap/tacmap
 
 	/// Whether queen has completed normal maturity
 	var/queen_aged = FALSE
@@ -411,6 +412,29 @@
 	AUTOWIKI_SKIP(TRUE)
 
 	hivenumber = XENO_HIVE_CORRUPTED
+
+/mob/living/carbon/xenomorph/queen/bug_hunt
+	AUTOWIKI_SKIP(TRUE)
+	counts_for_slots = FALSE
+	counts_for_roundend = FALSE
+	gib_on_ghost = FALSE
+
+/mob/living/carbon/xenomorph/queen/bug_hunt/mount_ovipositor()
+	..()
+	qdel(get_action(src, /datum/action/xeno_action/onclick/remove_eggsac))
+
+/mob/living/carbon/xenomorph/queen/bug_hunt/dismount_ovipositor(instant_dismount)
+	return
+
+/mob/living/carbon/xenomorph/queen/bug_hunt/Login()
+	. = ..()
+	to_chat(src, SPAN_XENOANNOUNCE("You are the off-map support Queen. You are permanently on your ovipositor and cannot detach or enter the battlefield."))
+
+/mob/living/carbon/xenomorph/queen/bug_hunt/Logout()
+	. = ..()
+	SetSleeping(0)
+	aghosted = TRUE
+	auto_queen = TRUE
 
 /mob/living/carbon/xenomorph/queen/forsaken
 	AUTOWIKI_SKIP(TRUE)
@@ -479,7 +503,7 @@
 
 	AddComponent(/datum/component/footstep, 2 , 35, 11, 4, "alien_footstep_large")
 	if(hive.hivenumber == XENO_HIVE_NORMAL)
-		AddComponent(/datum/component/tacmap, has_drawing_tools=TRUE, minimap_flag=get_minimap_flag_for_faction(hive.hivenumber), has_update=TRUE, drawing=TRUE)
+		tacmap = AddComponent(/datum/component/tacmap, has_drawing_tools=TRUE, minimap_flag=get_minimap_flag_for_faction(hive.hivenumber), has_update=TRUE, drawing=TRUE)
 	RegisterSignal(src, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_block))
 	SSticker.mode?.on_queen_spawn(hive.hivenumber)
 
@@ -630,6 +654,7 @@
 		health = maxHealth
 
 /mob/living/carbon/xenomorph/queen/Destroy()
+	tacmap = null
 	if(observed_xeno)
 		overwatch(observed_xeno, TRUE)
 
@@ -826,6 +851,11 @@
 	set_resting(FALSE)
 	ovipositor = TRUE
 
+	// Change the existing nodes to be YELLOW.
+	for(var/obj/effect/alien/resin/building_node/build_node in current_building_nodes)
+		build_node.ovi_node = TRUE
+		build_node.create_node_image(src)
+
 	set_resin_build_order(GLOB.resin_build_order_ovipositor) // This needs to occur before we update the abilities so we can update the choose resin icon
 	for(var/datum/action/xeno_action/action in actions)
 		action.hide_from(src)
@@ -881,9 +911,7 @@
 	var/datum/action/minimap/minimap_action = locate() in actions
 	if(minimap_action?.minimap_displayed)
 		minimap_action.toggle_minimap(FALSE)
-		var/datum/component/tacmap/tacmap_component = GetComponent(/datum/component/tacmap)
-		if(tacmap_component)
-			tacmap_component.show_tacmap(src)
+		tacmap?.show_tacmap(src)
 
 	START_PROCESSING(SShive_status, hive.hive_ui)
 
@@ -938,17 +966,21 @@
 		xeno_message(SPAN_XENOANNOUNCE("The Queen has shed her ovipositor, evolution progress paused."), 3, hivenumber)
 
 	// Close tacmap drawing tools if open, and reopen the regular minimap
-	var/datum/component/tacmap/tacmap_component = GetComponent(/datum/component/tacmap)
 	var/had_tacmap_open = FALSE
-	if(tacmap_component && (src in tacmap_component.interactees))
-		tacmap_component.on_unset_interaction(src)
-		tacmap_component.close_popout_tacmaps(src)
+	if(tacmap && (src in tacmap.interactees))
+		tacmap.on_unset_interaction(src)
+		tacmap.close_popout_tacmaps(src)
 		had_tacmap_open = TRUE
 
 	if(had_tacmap_open)
 		var/datum/action/minimap/minimap_action = locate() in actions
 		if(minimap_action && !minimap_action.minimap_displayed)
 			minimap_action.action_activate()
+
+	// Adapt the nodes to be normal building nodes.
+	for(var/obj/effect/alien/resin/building_node/build_node in current_building_nodes)
+		build_node.ovi_node = FALSE
+		build_node.create_node_image(src)
 
 	SEND_SIGNAL(src, COMSIG_QUEEN_DISMOUNT_OVIPOSITOR, instant_dismount)
 

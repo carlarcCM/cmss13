@@ -3341,6 +3341,11 @@ Defined in conflicts.dm of the #defines folder.
 	max_range = 10
 	attachment_firing_delay = 30
 
+/obj/item/attachable/attached_gun/grenade/mk1/recon
+	icon = 'icons/obj/items/weapons/guns/attachments/forecon.dmi'
+	icon_state = "green_grenade-mk1"
+	attach_icon = "green_grenade-mk1_a"
+
 /obj/item/attachable/attached_gun/grenade/m203 //M16 GL, only DD have it.
 	name = "\improper M203 Grenade Launcher"
 	desc = "An antique underbarrel grenade launcher. Adopted in 1969 for the M16, it was made obsolete centuries ago; how its ended up here is a mystery to you. Holds only one propriatary 40mm grenade, does not have modern IFF systems, it won't pass through your friends."
@@ -3386,9 +3391,18 @@ Defined in conflicts.dm of the #defines folder.
 	var/round_usage_per_tile = 1
 	var/intense_mode = FALSE
 
-/obj/item/attachable/attached_gun/flamer/New()
-	..()
+/obj/item/attachable/attached_gun/flamer/Initialize(mapload, ...)
+	. = ..()
 	attachment_firing_delay = FIRE_DELAY_TIER_4 * 5
+	ADD_TRAIT(src, TRAIT_IGNITER, TRAIT_SOURCE_INHERENT)
+
+/obj/item/attachable/attached_gun/flamer/Attach(obj/item/weapon/gun/to_attach_to)
+	..()
+	ADD_TRAIT(to_attach_to, TRAIT_IGNITER, TRAIT_SOURCE_ATTACHMENT(slot))
+
+/obj/item/attachable/attached_gun/flamer/Detach(mob/user, obj/item/weapon/gun/detaching_gun)
+	REMOVE_TRAIT(detaching_gun, TRAIT_IGNITER, TRAIT_SOURCE_ATTACHMENT(slot))
+	..()
 
 /obj/item/attachable/attached_gun/flamer/get_examine_text(mob/user)
 	. = ..()

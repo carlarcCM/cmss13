@@ -33,6 +33,9 @@
 	var/plant_on_semiweedable = FALSE
 	var/node_type = /obj/effect/alien/weeds/node
 
+/datum/action/xeno_action/onclick/plant_weeds/predrop
+	ability_primacy = XENO_NOT_PRIMARY_ACTION
+
 /datum/action/xeno_action/onclick/autoweeding_toggle
 	ability_description = "Toggle automatic weed planting as you move."
 	name = "Toggle Autoweeding"
@@ -107,6 +110,9 @@
 /datum/action/xeno_action/onclick/choose_resin/queen_macro //so it doesn't screw other macros up
 	ability_primacy = XENO_PRIMARY_ACTION_4 //it's important that hivelord and drone have the same macros because their playstyle is similar, but it's not as important for queen since her playstyle is very different
 
+/datum/action/xeno_action/onclick/choose_resin/predrop
+	ability_primacy = XENO_NOT_PRIMARY_ACTION
+
 // Secrete Resin
 /datum/action/xeno_action/activable/secrete_resin
 	ability_description = "Shape your selected resin structure on weeds."
@@ -145,6 +151,9 @@
 	ability_description = "Build a thick resin structure or reinforce existing resin."
 	name = "Secrete Thick Resin"
 	thick = TRUE
+
+/datum/action/xeno_action/activable/secrete_resin/predrop
+	ability_primacy = XENO_TECH_SECRETE_RESIN
 
 //resin marker
 /datum/action/xeno_action/activable/info_marker
@@ -524,8 +533,6 @@ XENO_ABILITY_STATS(activable_transfer_plasma, datum/action/xeno_action/activable
 	no_cooldown_msg = TRUE // Currently [14.6.25], every xeno that uses this save Boiler has a cooldown far too fast for messages to be worth it
 	ability_uses_acid_overlay = TRUE
 
-	/// Var that keeps track of in-progress wind-up spits like Bombard to prevent spitting multiple spits at the same time
-	var/spitting = FALSE
 	var/sound_to_play = "acid_spit"
 	var/aim_turf = FALSE
 	///should we pick where the mouse is aiming when windup ends
@@ -627,6 +634,19 @@ XENO_ABILITY_STATS(activable_tail_stab, datum/action/xeno_action/activable/tail_
 		return
 	for(var/action_path in caste.base_actions)
 		give_action(src, action_path)
+	add_predrop_building()
+
+/mob/living/carbon/xenomorph/proc/add_predrop_building()
+	if(!istype(SSticker.mode, /datum/game_mode/bug_hunt) || SSobjectives.first_drop_complete || tier < 1 || tier > 3)
+		return
+	if(!get_action(src, /datum/action/xeno_action/onclick/plant_weeds))
+		give_action(src, /datum/action/xeno_action/onclick/plant_weeds/predrop)
+	if(!get_action(src, /datum/action/xeno_action/activable/secrete_resin))
+		give_action(src, /datum/action/xeno_action/onclick/choose_resin/predrop)
+		give_action(src, /datum/action/xeno_action/activable/secrete_resin/predrop)
+	for(var/datum/action/xeno_action/action in actions)
+		if(istype(action, /datum/action/xeno_action/onclick/plant_weeds) || istype(action, /datum/action/xeno_action/activable/secrete_resin))
+			action.plasma_cost = 0
 
 
 /datum/action/xeno_action/onclick/toggle_seethrough

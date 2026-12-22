@@ -153,6 +153,8 @@
 
 
 /obj/effect/alien/weeds/Destroy()
+	for(var/atom/thingy in get_turf(src))
+		SEND_SIGNAL(thingy, COMSIG_TURF_WEED_DESTROYED)
 	if(parent)
 		if(istype(parent, /obj/effect/alien/weeds/node/pylon))
 			var/obj/effect/alien/weeds/node/pylon/P = parent
@@ -663,6 +665,9 @@
 
 /obj/effect/alien/weeds/node/pylon/core
 	node_range = WEED_RANGE_CORE
+
+/obj/effect/alien/weeds/node/pylon/core/bug_hunt
+	node_range = WEED_RANGE_CORE * 1.5
 
 /obj/effect/alien/weeds/node/pylon/hunted
 	hivenumber = XENO_HIVE_HUNTED

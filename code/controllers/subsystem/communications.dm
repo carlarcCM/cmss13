@@ -305,6 +305,8 @@ SUBSYSTEM_DEF(radio)
 	//Keeping a list of tcomm machines to see which Z level has comms
 	var/list/tcomm_machines_ground = list()
 	var/list/tcomm_machines_almayer = list()
+	/// Whether groundside communications include reserved Zs in get_available_tcomm_zs.
+	var/include_reserved_in_available = FALSE
 
 	/// The last cached result for get_available_tcomm_zs(COMM_FREQ)
 	var/list/last_command_zs = list()
@@ -427,9 +429,15 @@ SUBSYSTEM_DEF(radio)
 	var/list/extra_zs = SSmapping.levels_by_trait(ZTRAIT_AWAY)
 	if(length(extra_zs))
 		target_zs += extra_zs
+	if(istype(SSticker.mode, /datum/game_mode/bug_hunt) && (frequency == SOF_FREQ || (frequency in DEPT_FREQS)))
+		target_zs |= SSmapping.levels_by_trait(ZTRAIT_GROUND)
+		target_zs |= SSmapping.levels_by_trait(ZTRAIT_MARINE_MAIN_SHIP)
+		target_zs |= SSmapping.levels_by_trait(ZTRAIT_RESERVED)
 	for(var/obj/structure/machinery/telecomms/T as anything in tcomm_machines_ground)
 		if((UNIVERSAL_FREQ in T.freq_listening) || (frequency in T.freq_listening))
 			target_zs += SSmapping.levels_by_trait(ZTRAIT_GROUND)
+			if(include_reserved_in_available)
+				target_zs += SSmapping.levels_by_trait(ZTRAIT_RESERVED)
 			break
 	for(var/obj/structure/machinery/telecomms/T as anything in tcomm_machines_almayer)
 		if((UNIVERSAL_FREQ in T.freq_listening) || (frequency in T.freq_listening))

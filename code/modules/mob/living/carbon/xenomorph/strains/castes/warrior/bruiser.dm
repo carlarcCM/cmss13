@@ -140,6 +140,7 @@
 
 		target_turfs += current_turf
 
+	var/total_victims = 0
 	for(var/turf/current_turf in target_turfs)
 		new /obj/effect/xenomorph/xeno_telegraph/red(current_turf, 2)
 		for(var/mob/living/carbon/target in current_turf)
@@ -158,8 +159,10 @@
 
 			target.last_damage_data = create_cause_data(initial(xeno.caste_type), xeno)
 
-			var/sound = pick('sound/weapons/punch1.ogg','sound/weapons/punch2.ogg','sound/weapons/punch3.ogg','sound/weapons/punch4.ogg',)
-			playsound(target, sound, 50, 1)
+			target.flick_attack_overlay(target, "punch_evil")
+			xeno.animation_attack_on(target, pixel_offset = 4)
+			total_victims++
+			//playsound(target, sound, 50, 1)
 			var/damage = rand(base_damage, base_damage + damage_variance)
 
 			if(ishuman(target))
@@ -179,10 +182,17 @@
 			shake_camera(target, 2, 1)
 			step_away(target, xeno, 2)
 
+	for(var/sounds in 1 to total_victims)
+		var/sound = pick('sound/weapons/punch1.ogg','sound/weapons/punch2.ogg','sound/weapons/punch3.ogg','sound/weapons/punch4.ogg',)
+		addtimer(CALLBACK(src, PROC_REF(do_attack_sound), xeno, sound, 55), sounds DECISECONDS)
+
 	xeno.face_atom(affected_atom)
 	apply_cooldown()
 
 	. = ..()
+
+/datum/action/xeno_action/activable/bludgeon/proc/do_attack_sound(atom/source, soundin, vol)
+	playsound(source, soundin, vol)
 
 /datum/action/xeno_action/activable/pounce/blitz/initialize_pounce_pass_flags()
 	pounce_pass_flags = PASS_MOB_THRU|PASS_OVER_THROW_MOB
@@ -191,6 +201,7 @@
 	var/mob/living/carbon/xenomorph/xeno = owner
 
 	var/turf/before_turf = get_turf(xeno)
+	new /obj/effect/overlay/temp/smoke_plume(before_turf)
 	. = ..()
 
 	if(!.)
@@ -211,6 +222,7 @@
 				continue
 
 			target.attack_alien(xeno, rand(xeno.melee_damage_lower, xeno.melee_damage_upper))
+			xeno.animation_attack_on(target)
 			if(resets == max_resets)
 				target.attack_alien(xeno, rand(xeno.melee_damage_lower, xeno.melee_damage_upper))
 			shake_camera(target, 2, 1)
@@ -333,7 +345,7 @@
 	playsound(target,"slam", 50, 1)
 	animate(target, pixel_y = 0, time = 4, easing = BOUNCE_EASING)
 	target.apply_armoured_damage(get_xeno_damage_slash(target, brutalize_damage), ARMOR_MELEE, BRUTE, "chest", brutalize_ap)
-
+	target.flick_attack_overlay(target, "clothesline", 0.4 SECONDS)
 	if(HAS_TRAIT(target, TRAIT_KNOCKEDOUT) || target.stat == UNCONSCIOUS)
 		target.death(create_cause_data("brutalize", owner))
 		return

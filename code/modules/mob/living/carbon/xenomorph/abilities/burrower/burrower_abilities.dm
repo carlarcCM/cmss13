@@ -158,6 +158,7 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 		currently_unburrowing = TRUE
 		// On cancelling, destroy the timer and remove the trait.
 		//RegisterSignal(xenomorph, "COMSIG_XENOMORPH_CANCEL_UNBURROW", PROC_REF(on_unburrow_cancel), timerid)
+		xenomorph.balloon_alert(xenomorph, "digging out")
 		if(!do_after(xenomorph, 1.5 SECONDS, INTERRUPT_MOVED))
 			deltimer(timerid)
 			REMOVE_TRAIT(xenomorph, "TRAIT_MANUALLY_UNBURROWING", REF(xenomorph))
@@ -243,7 +244,7 @@ XENO_ABILITY_STATS(rupture, datum/action/xeno_action/onclick/rupture)
 		to_chat(xenomorph, SPAN_XENOWARNING("You don't have the plasma to secrete the spikes for this."))
 		return
 
-	var/datum/action/xeno_action/activable/burrow/burrow_act = locate() in xenomorph.actions
+	var/datum/action/xeno_action/activable/burrow/burrow_act = get_action(xenomorph, /datum/action/xeno_action/activable/burrow)
 	burrow_act.burrow_off()
 
 	var/list/turf/turfs_to_spike

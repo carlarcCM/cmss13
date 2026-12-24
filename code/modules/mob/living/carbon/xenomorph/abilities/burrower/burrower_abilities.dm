@@ -37,8 +37,6 @@
 	// Ignores hard area slowdown, debug only
 	var/metal_piercing = FALSE
 
-/datum/action/xeno_action/activable/burrow/metal_piercing = TRUE
-
 #undef BURROWING_TIME
 
 XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)

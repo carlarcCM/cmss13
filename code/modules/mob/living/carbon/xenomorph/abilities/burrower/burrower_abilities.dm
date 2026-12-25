@@ -225,15 +225,12 @@ XENO_ABILITY_STATS(burrow, datum/action/xeno_action/activable/burrow)
 
 	// Manual unburrows take time.
 	if(manual_unburrow)
-		// Summon a puff of dirt 0.5 seconds before manually arising for quick-thinking victims.
-		var/timerid = addtimer(CALLBACK(src, PROC_REF(warning_dirt_puff)), unburrow_timer * 0.5, TIMER_STOPPABLE)
 		// Set this to true to prevent the timer from disabling this for a bit
 		currently_unburrowing = TRUE
 		// On cancelling, destroy the timer and remove the trait.
 		//RegisterSignal(xenomorph, "COMSIG_XENOMORPH_CANCEL_UNBURROW", PROC_REF(on_unburrow_cancel), timerid)
 		xenomorph.balloon_alert(xenomorph, "digging out")
 		if(!do_after(xenomorph, unburrow_timer, INTERRUPT_MOVED))
-			deltimer(timerid)
 			apply_cooldown_override(xeno_cooldown * 0.1)
 			currently_unburrowing = FALSE
 			// Keep in the unburrowed state

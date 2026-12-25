@@ -23,7 +23,7 @@
 	var/metal_burrow_mult = 2
 	/// The stun applied to targets on top of you when unburrowed. Not in stats because i couldn't think of concise, clear wording
 	var/stun_on_unburrow = 1.5
-	/// Time to unburrow. Half this value is when a puff of dirt appears as a warning.
+	/// Time to unburrow.
 	var/unburrow_timer = 1 SECONDS
 	/// Time to dig through a wall.
 	var/wall_dig_timer = 1 SECONDS
